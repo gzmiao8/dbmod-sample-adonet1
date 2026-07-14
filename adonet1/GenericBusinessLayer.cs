@@ -26,7 +26,7 @@ namespace adonet1
             string sql = "SELECT * FROM tbl_customers WHERE last_nm LIKE @PartialLastName";
             var genericParameters = new GenericSQLParams();
             genericParameters.Add("@PartialLastName", partialLastName);
-            var dataSet = _genericDataAccess.ExecuteSelectSQL(sql, genericParameters);
+            var dataSet = _genericDataAccess.RunSelectSQL(sql, genericParameters);
             return ReadCustomersDS(dataSet);
         }
 
@@ -35,7 +35,7 @@ namespace adonet1
             var genericParameters = new GenericSQLParams();
             genericParameters.Add("@LastNameSearch", partialLastName);
             genericParameters.Add("@MaxRows", maxRows);
-            var dataSet = _genericDataAccess.ExecuteSelectSP("proc_SearchCustomersByLastName", genericParameters);
+            var dataSet = _genericDataAccess.RunSelectSP("proc_SearchCustomersByLastName", genericParameters);
 
             return ReadCustomersDS(dataSet);
         }
@@ -49,13 +49,13 @@ namespace adonet1
             genericParameters.Add("@Description", product.Description);
             genericParameters.Add("@Price", product.Price);
 
-            var rowsAffected = _genericDataAccess.ExecuteNonQuerySQL(sql, genericParameters);
+            var rowsAffected = _genericDataAccess.RunNonQuerySQL(sql, genericParameters);
             if (rowsAffected == 1)
             {
                 string sql2 = "SELECT p.product_id from tbl_products p WHERE p.code = @Code";
                 var genericParameters2 = new GenericSQLParams();
                 genericParameters2.Add("@Code", product.Code);
-                var ds = _genericDataAccess.ExecuteSelectSQL(sql2, genericParameters2);
+                var ds = _genericDataAccess.RunSelectSQL(sql2, genericParameters2);
                 product.ProductId = (int)ds.Tables[0].Rows[0]["product_id"];
             }
 
@@ -78,11 +78,11 @@ namespace adonet1
             genericParameters.Add("@Quantity", quantity);
             genericParameters.Add("@TotalPrice", order.TotalPrice);
 
-            var rowsAffected = _genericDataAccess.ExecuteNonQuerySQL(sql, genericParameters);
+            var rowsAffected = _genericDataAccess.RunNonQuerySQL(sql, genericParameters);
 
             // Get the latest Order Id. This is just for testing as this is susceptible to race conditions.
             string sql2 = "SELECT MAX(order_id) FROM tbl_orders";
-            var ds =_genericDataAccess.ExecuteSelectSQL(sql2, new GenericSQLParams());
+            var ds =_genericDataAccess.RunSelectSQL(sql2, new GenericSQLParams());
             order.OrderId = (int)ds.Tables[0].Rows[0][0];
 
             return order;
