@@ -1,7 +1,7 @@
 using System;
 using System.Data;
 using System.Reflection;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 
 namespace adonet1
 {
@@ -38,11 +38,11 @@ namespace adonet1
             var attr = method.GetCustomAttribute<SqlQueryAttribute>();
             
             var dt = new DataTable();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var command = new SqlCommand(attr.Query, connection);
+                var command = new NpgsqlCommand(attr.Query, connection);
                 command.Parameters.AddWithValue("@CustomerId", customerId);
-                var adapter = new SqlDataAdapter(command);
+                var adapter = new NpgsqlDataAdapter(command);
                 adapter.Fill(dt);
             }
             return dt;
@@ -51,9 +51,9 @@ namespace adonet1
         [SqlQuery(@"
             SELECT 
                 c.cust_id,
-                c.first_nm + ' ' + c.last_nm as FullName,
+                c.first_nm || ' ' || c.last_nm as FullName,
                 COUNT(o.order_id) as OrderCount,
-                ISNULL(SUM(o.total_price), 0) as TotalSpent
+                COALESCE(SUM(o.total_price), 0) as TotalSpent
             FROM tbl_customers c
             LEFT JOIN tbl_orders o ON c.cust_id = o.cust_id
             WHERE c.cust_id = @CustomerId
@@ -63,22 +63,22 @@ namespace adonet1
             return ExecuteAttributeQuery(customerId);
         }
 
-        [StoredProc("proc_SearchCustomersByLastName")]
+        [StoredProc("proc_searchcustomersbylastname")]
         public DataTable SearchCustomersFromAttribute(string lastName, int maxRows)
         {
             var method = MethodBase.GetCurrentMethod();
             var attr = method.GetCustomAttribute<StoredProcAttribute>();
             
             var dt = new DataTable();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var command = new SqlCommand(attr.ProcName, connection)
+                var command = new NpgsqlCommand(attr.ProcName, connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
                 command.Parameters.AddWithValue("@LastNameSearch", lastName);
                 command.Parameters.AddWithValue("@MaxRows", maxRows);
-                var adapter = new SqlDataAdapter(command);
+                var adapter = new NpgsqlDataAdapter(command);
                 adapter.Fill(dt);
             }
             return dt;
@@ -90,15 +90,15 @@ namespace adonet1
             var attr = method.GetCustomAttribute<SqlQueryAttribute>();
             
             var dt = new DataTable();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var command = new SqlCommand(attr.Query, connection);
+                var command = new NpgsqlCommand(attr.Query, connection);
                 // Simplified parameter handling for demo
                 if (parameters.Length > 0)
                 {
                     command.Parameters.AddWithValue("@CustomerId", parameters[0]);
                 }
-                var adapter = new SqlDataAdapter(command);
+                var adapter = new NpgsqlDataAdapter(command);
                 adapter.Fill(dt);
             }
             return dt;
@@ -125,7 +125,7 @@ namespace adonet1
         public static readonly string UPDATE_CUSTOMER_STATUS = @"
             UPDATE tbl_customers 
             SET status = @Status, 
-                last_updated = GETDATE() 
+                last_updated = NOW() 
             WHERE cust_id = @CustomerId";
 
         // SQL with computed table names

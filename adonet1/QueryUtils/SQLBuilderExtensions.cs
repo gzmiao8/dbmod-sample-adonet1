@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 
 namespace adonet1.QueryUtils
 {
@@ -12,7 +12,7 @@ namespace adonet1.QueryUtils
 
         public static StringBuilder AppendFrom(this StringBuilder sb)
         {
-            return sb.Append($" FROM [dbo].{SQLFragments.CUSTOMERS_TABLE} c");
+            return sb.Append($" FROM {SQLFragments.CUSTOMERS_TABLE} c");
         }
 
         public static StringBuilder AppendWhere(this StringBuilder sb)

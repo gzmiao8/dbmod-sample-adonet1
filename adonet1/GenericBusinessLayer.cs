@@ -35,7 +35,7 @@ namespace adonet1
             var genericParameters = new GenericSQLParams();
             genericParameters.Add("@LastNameSearch", partialLastName);
             genericParameters.Add("@MaxRows", maxRows);
-            var dataSet = _genericDataAccess.ExecuteSelectSP("proc_SearchCustomersByLastName", genericParameters);
+            var dataSet = _genericDataAccess.ExecuteSelectSP("proc_searchcustomersbylastname", genericParameters);
 
             return ReadCustomersDS(dataSet);
         }
