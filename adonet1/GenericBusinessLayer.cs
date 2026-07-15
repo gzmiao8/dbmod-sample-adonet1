@@ -1,4 +1,4 @@
-﻿using adonet1.models;
+using adonet1.models;
 using adonet1;
 using Microsoft.Extensions.Configuration;
 using System;
