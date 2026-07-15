@@ -1,9 +1,5 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.ComponentModel.Design;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace adonet1.QueryUtils
 {
@@ -13,40 +9,39 @@ namespace adonet1.QueryUtils
         public string LastNameSearch { get; set; } = "";
         public string PhoneSearch { get; set; } = "";
 
-        public CustomersFilter()
-        {
-        }
+        public CustomersFilter() { }
 
-        public string WhereClause
+        /// <summary>
+        /// Returns a parameterized WHERE clause using PostgreSQL positional parameters ($1, $2, ...)
+        /// and the corresponding parameter values, starting at the given parameter index.
+        /// </summary>
+        public (string WhereClause, List<object> Values) BuildWhereClause(int startParamIndex = 1)
         {
-            get
+            var conditions = new List<string>();
+            var values = new List<object>();
+            int paramIndex = startParamIndex;
+
+            if (!string.IsNullOrEmpty(FirstNameSearch))
             {
-                if (string.IsNullOrEmpty(FirstNameSearch) && string.IsNullOrEmpty(LastNameSearch) && string.IsNullOrEmpty(PhoneSearch))
-                {
-                    return "";
-                }
-                else
-                {
-                    var sb = new StringBuilder();
-                    if (!string.IsNullOrEmpty(FirstNameSearch))
-                    {
-                        sb.Append($"first_nm LIKE '%{FirstNameSearch}%'");
-                    }
-                    if (!string.IsNullOrEmpty(LastNameSearch))
-                    {
-                        if (sb.Length > 0)
-                            sb.Append(" AND ");
-                        sb.Append($"last_nm LIKE '%{LastNameSearch}%'");
-                    }
-                    if (!string.IsNullOrEmpty(PhoneSearch))
-                    {
-                        if (sb.Length > 0)
-                            sb.Append(" AND ");
-                        sb.Append($"phone LIKE '%{PhoneSearch}%'");
-                    }
-                    return "WHERE " + sb.ToString();
-                }
+                conditions.Add($"first_nm LIKE ${paramIndex++}");
+                values.Add($"%{FirstNameSearch}%");
             }
+            if (!string.IsNullOrEmpty(LastNameSearch))
+            {
+                conditions.Add($"last_nm LIKE ${paramIndex++}");
+                values.Add($"%{LastNameSearch}%");
+            }
+            if (!string.IsNullOrEmpty(PhoneSearch))
+            {
+                conditions.Add($"phone LIKE ${paramIndex++}");
+                values.Add($"%{PhoneSearch}%");
+            }
+
+            string whereClause = conditions.Count > 0
+                ? "WHERE " + string.Join(" AND ", conditions)
+                : "";
+
+            return (whereClause, values);
         }
     }
 }

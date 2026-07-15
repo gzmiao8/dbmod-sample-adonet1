@@ -8,8 +8,8 @@ namespace adonet1.QueryUtils
     /// </summary>
     public class FragmentedQueryBuilder
     {
-        // More table references in different format
-        private const string SCHEMA_PREFIX = "[dbo].";
+        // PostgreSQL uses search_path, not a schema prefix in SQL strings
+        private const string SCHEMA_PREFIX = "";
         
         public string BuildCustomerReportQuery(bool includeOrders, bool includeProducts)
         {

@@ -1,6 +1,6 @@
 using System;
 using System.Data;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 using adonet1.QueryUtils; // Cross-project reference
 
 namespace adonet1.Reporting
@@ -27,9 +27,9 @@ namespace adonet1.Reporting
                 FROM {SQLFragments.CUSTOMERS_TABLE}";
 
             var dt = new DataTable();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var adapter = new SqlDataAdapter(sql, connection);
+                var adapter = new NpgsqlDataAdapter(sql, connection);
                 adapter.Fill(dt);
             }
             return dt;
@@ -40,41 +40,37 @@ namespace adonet1.Reporting
         {
             var sql = $@"
                 SELECT 
-                    c.{SQLFragments.FIRST_NAME_COL} + ' ' + c.{SQLFragments.LAST_NAME_COL} as CustomerName,
+                    c.{SQLFragments.FIRST_NAME_COL} || ' ' || c.{SQLFragments.LAST_NAME_COL} as CustomerName,
                     p.name as ProductName,
                     o.quantity,
                     o.total_price,
-                    RANK() OVER (ORDER BY o.total_price DESC) as SalesRank
+                    RANK() OVER (ORDER BY o.total_price DESC NULLS LAST) as SalesRank
                 FROM {SQLFragments.CUSTOMERS_TABLE} c
                 {SQLFragments.GetCustomerOrderJoin()}
                 {SQLFragments.GetOrderProductJoin()}
                 WHERE o.total_price > 50.00
-                ORDER BY o.total_price DESC";
+                ORDER BY o.total_price DESC NULLS LAST";
 
             var dt = new DataTable();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var adapter = new SqlDataAdapter(sql, connection);
+                var adapter = new NpgsqlDataAdapter(sql, connection);
                 adapter.Fill(dt);
             }
             return dt;
         }
 
-        // Uses stored procedure name that might be in different schema
+        // Uses PostgreSQL function that archives orders and returns the count
         public int ArchiveOldOrders(DateTime cutoffDate)
         {
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var command = new SqlCommand("reporting.proc_ArchiveOrders", connection)
-                {
-                    CommandType = CommandType.StoredProcedure
-                };
+                // PostgreSQL: call the function that archives orders and returns the count
+                var command = new NpgsqlCommand("SELECT reporting.proc_archiveorders(@CutoffDate)", connection);
                 command.Parameters.AddWithValue("@CutoffDate", cutoffDate);
-                command.Parameters.Add("@ArchivedCount", SqlDbType.Int).Direction = ParameterDirection.Output;
-
                 connection.Open();
-                command.ExecuteNonQuery();
-                return (int)command.Parameters["@ArchivedCount"].Value;
+                var result = command.ExecuteScalar();
+                return result != null ? Convert.ToInt32(result) : 0;
             }
         }
     }
