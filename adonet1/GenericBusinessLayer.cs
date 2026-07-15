@@ -23,9 +23,9 @@ namespace adonet1
 
         public List<Customer> GetCustomersByPartialLastName(string partialLastName)
         {
-            string sql = "SELECT * FROM tbl_customers WHERE last_nm LIKE @PartialLastName";
+            string sql = "SELECT * FROM tbl_customers WHERE last_nm LIKE @partiallastname";
             var genericParameters = new GenericSQLParams();
-            genericParameters.Add("@PartialLastName", partialLastName);
+            genericParameters.Add("@partiallastname", partialLastName);
             var dataSet = _genericDataAccess.ExecuteSelectSQL(sql, genericParameters);
             return ReadCustomersDS(dataSet);
         }
@@ -33,8 +33,8 @@ namespace adonet1
         public List<Customer> GetCustomersByPartialLastNameWithStoredProc(string partialLastName, int maxRows)
         {
             var genericParameters = new GenericSQLParams();
-            genericParameters.Add("@LastNameSearch", partialLastName);
-            genericParameters.Add("@MaxRows", maxRows);
+            genericParameters.Add("@lastnamesearch", partialLastName);
+            genericParameters.Add("@maxrows", maxRows);
             var dataSet = _genericDataAccess.ExecuteSelectSP("proc_SearchCustomersByLastName", genericParameters);
 
             return ReadCustomersDS(dataSet);
@@ -42,19 +42,19 @@ namespace adonet1
 
         public Product InsertProductRecord(Product product)
         {
-            string sql = "INSERT INTO tbl_products (name, code, description, price) VALUES (@Name, @Code, @Description, @Price)";
+            string sql = "INSERT INTO tbl_products (name, code, description, price) VALUES (@name, @code, @description, @price)";
             var genericParameters = new GenericSQLParams();
-            genericParameters.Add("@Name", product.Name);
-            genericParameters.Add("@Code", product.Code);
-            genericParameters.Add("@Description", product.Description);
-            genericParameters.Add("@Price", product.Price);
+            genericParameters.Add("@name", product.Name);
+            genericParameters.Add("@code", product.Code);
+            genericParameters.Add("@description", product.Description);
+            genericParameters.Add("@price", product.Price);
 
             var rowsAffected = _genericDataAccess.ExecuteNonQuerySQL(sql, genericParameters);
             if (rowsAffected == 1)
             {
-                string sql2 = "SELECT p.product_id from tbl_products p WHERE p.code = @Code";
+                string sql2 = "SELECT p.product_id from tbl_products p WHERE p.code = @code";
                 var genericParameters2 = new GenericSQLParams();
-                genericParameters2.Add("@Code", product.Code);
+                genericParameters2.Add("@code", product.Code);
                 var ds = _genericDataAccess.ExecuteSelectSQL(sql2, genericParameters2);
                 product.ProductId = (int)ds.Tables[0].Rows[0]["product_id"];
             }
@@ -71,12 +71,12 @@ namespace adonet1
                 Quantity = quantity,
                 TotalPrice = quantity * prod.Price
             };
-            string sql = "INSERT INTO tbl_orders (cust_id, product_id, quantity, total_price) VALUES (@CustId, @ProductId, @Quantity, @TotalPrice)";
+            string sql = "INSERT INTO tbl_orders (cust_id, product_id, quantity, total_price) VALUES (@custid, @productid, @quantity, @totalprice)";
             var genericParameters = new GenericSQLParams();
-            genericParameters.Add("@CustId", cust.CustomerId);
-            genericParameters.Add("@ProductId", prod.ProductId);
-            genericParameters.Add("@Quantity", quantity);
-            genericParameters.Add("@TotalPrice", order.TotalPrice);
+            genericParameters.Add("@custid", cust.CustomerId);
+            genericParameters.Add("@productid", prod.ProductId);
+            genericParameters.Add("@quantity", quantity);
+            genericParameters.Add("@totalprice", order.TotalPrice);
 
             var rowsAffected = _genericDataAccess.ExecuteNonQuerySQL(sql, genericParameters);
 

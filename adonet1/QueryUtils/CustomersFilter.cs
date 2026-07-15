@@ -1,9 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.ComponentModel.Design;
-using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
+using Npgsql;
 
 namespace adonet1.QueryUtils
 {
@@ -13,40 +11,40 @@ namespace adonet1.QueryUtils
         public string LastNameSearch { get; set; } = "";
         public string PhoneSearch { get; set; } = "";
 
-        public CustomersFilter()
-        {
-        }
+        private List<NpgsqlParameter> _parameters = new List<NpgsqlParameter>();
+
+        public CustomersFilter() { }
 
         public string WhereClause
         {
             get
             {
+                _parameters.Clear();
                 if (string.IsNullOrEmpty(FirstNameSearch) && string.IsNullOrEmpty(LastNameSearch) && string.IsNullOrEmpty(PhoneSearch))
-                {
                     return "";
-                }
-                else
+
+                var sb = new StringBuilder();
+                if (!string.IsNullOrEmpty(FirstNameSearch))
                 {
-                    var sb = new StringBuilder();
-                    if (!string.IsNullOrEmpty(FirstNameSearch))
-                    {
-                        sb.Append($"first_nm LIKE '%{FirstNameSearch}%'");
-                    }
-                    if (!string.IsNullOrEmpty(LastNameSearch))
-                    {
-                        if (sb.Length > 0)
-                            sb.Append(" AND ");
-                        sb.Append($"last_nm LIKE '%{LastNameSearch}%'");
-                    }
-                    if (!string.IsNullOrEmpty(PhoneSearch))
-                    {
-                        if (sb.Length > 0)
-                            sb.Append(" AND ");
-                        sb.Append($"phone LIKE '%{PhoneSearch}%'");
-                    }
-                    return "WHERE " + sb.ToString();
+                    sb.Append("first_nm LIKE @firstnamesearch");
+                    _parameters.Add(new NpgsqlParameter("@firstnamesearch", $"%{FirstNameSearch}%"));
                 }
+                if (!string.IsNullOrEmpty(LastNameSearch))
+                {
+                    if (sb.Length > 0) sb.Append(" AND ");
+                    sb.Append("last_nm LIKE @lastnamesearch");
+                    _parameters.Add(new NpgsqlParameter("@lastnamesearch", $"%{LastNameSearch}%"));
+                }
+                if (!string.IsNullOrEmpty(PhoneSearch))
+                {
+                    if (sb.Length > 0) sb.Append(" AND ");
+                    sb.Append("phone LIKE @phonesearch");
+                    _parameters.Add(new NpgsqlParameter("@phonesearch", $"%{PhoneSearch}%"));
+                }
+                return "WHERE " + sb.ToString();
             }
         }
+
+        public IReadOnlyList<NpgsqlParameter> Parameters => _parameters.AsReadOnly();
     }
 }
