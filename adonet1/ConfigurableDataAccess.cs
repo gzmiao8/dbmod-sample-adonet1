@@ -1,6 +1,6 @@
 using System.Data;
 using System.Text;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 using Microsoft.Extensions.Configuration;
 using adonet1.QueryUtils;
 
@@ -35,9 +35,9 @@ namespace adonet1
                      "SELECT 'Query not found' as Message";
             
             var dt = new DataTable();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var adapter = new SqlDataAdapter(sql, connection);
+                var adapter = new NpgsqlDataAdapter(sql, connection);
                 adapter.Fill(dt);
             }
             return dt;
@@ -59,9 +59,9 @@ namespace adonet1
             var sql = queryBuilder.BuildCustomerReportQuery(includeOrders, includeProducts);
             
             var dt = new DataTable();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var adapter = new SqlDataAdapter(sql, connection);
+                var adapter = new NpgsqlDataAdapter(sql, connection);
                 adapter.Fill(dt);
             }
             return dt;
@@ -78,9 +78,9 @@ namespace adonet1
         {
             var sql = queryBuilder.GetTableStatsQuery(tableType);
             
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var command = new SqlCommand(sql, connection);
+                var command = new NpgsqlCommand(sql, connection);
                 connection.Open();
                 return (int)command.ExecuteScalar();
             }
@@ -104,9 +104,9 @@ namespace adonet1
                 .ToString();
             
             var dt = new DataTable();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var adapter = new SqlDataAdapter(sql, connection);
+                var adapter = new NpgsqlDataAdapter(sql, connection);
                 adapter.Fill(dt);
             }
             return dt;

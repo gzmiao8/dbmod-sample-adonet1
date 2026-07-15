@@ -1,4 +1,4 @@
-﻿using adonet1.models;
+using adonet1.models;
 using adonet1;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -52,7 +52,7 @@ namespace adonet1
             var rowsAffected = _genericDataAccess.ExecuteNonQuerySQL(sql, genericParameters);
             if (rowsAffected == 1)
             {
-                string sql2 = "SELECT p.product_id from tbl_products p WHERE p.code = @Code";
+                string sql2 = "SELECT p.product_id FROM tbl_products AS p WHERE p.code = @Code";
                 var genericParameters2 = new GenericSQLParams();
                 genericParameters2.Add("@Code", product.Code);
                 var ds = _genericDataAccess.ExecuteSelectSQL(sql2, genericParameters2);
