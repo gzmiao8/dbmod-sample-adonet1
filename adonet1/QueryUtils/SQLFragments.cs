@@ -25,7 +25,7 @@ namespace adonet1.QueryUtils
         public static readonly Dictionary<string, string> WhereFragments = new Dictionary<string, string>
         {
             ["ActiveCustomers"] = "WHERE active = 1",
-            ["RecentOrders"] = "WHERE order_date > DATEADD(day, -30, GETDATE())",
+            ["RecentOrders"] = "WHERE order_date > NOW() - INTERVAL '30 days'",
             ["ExpensiveProducts"] = "WHERE price > 100.00"
         };
 

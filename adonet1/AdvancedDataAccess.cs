@@ -1,6 +1,6 @@
 using System;
 using System.Data;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 using adonet1.models;
 using System.Collections.Generic;
 using Microsoft.Extensions.Configuration;
@@ -18,11 +18,11 @@ namespace adonet1
         public DataTable GetDataFromDynamicTable(string tableName, string columnName)
         {
             var dt = new DataTable();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
                 // Tool must detect table/column references from variables
                 var sql = $"SELECT {columnName} FROM {tableName} WHERE 1 = 1";
-                var adapter = new SqlDataAdapter(sql, connection);
+                var adapter = new NpgsqlDataAdapter(sql, connection);
                 adapter.Fill(dt);
             }
             return dt;
@@ -40,9 +40,9 @@ namespace adonet1
             
             var fullQuery = baseQuery + fromClause + joinClause + whereClause + orderClause;
             
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var command = new SqlCommand(fullQuery, connection);
+                var command = new NpgsqlCommand(fullQuery, connection);
                 command.Parameters.AddWithValue("@SearchTerm", $"%{searchTerm}%");
                 connection.Open();
                 using (var reader = command.ExecuteReader())
@@ -73,9 +73,9 @@ namespace adonet1
             var sql = selectPart + fromPart + " WHERE c.cust_id > 0";
             
             var dt = new DataTable();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var adapter = new SqlDataAdapter(sql, connection);
+                var adapter = new NpgsqlDataAdapter(sql, connection);
                 adapter.Fill(dt);
             }
             return dt;
@@ -91,12 +91,12 @@ namespace adonet1
         public Dictionary<string, object> RunReports()
         {
             var results = new Dictionary<string, object>();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
                 connection.Open();
                 for (int i = 0; i < reportQueries.Length; i++)
                 {
-                    var command = new SqlCommand(reportQueries[i], connection);
+                    var command = new NpgsqlCommand(reportQueries[i], connection);
                     results[$"Report{i}"] = command.ExecuteScalar();
                 }
             }
@@ -111,15 +111,16 @@ namespace adonet1
                 SELECT c.cust_id, c.first_nm, c.last_nm, c.phone
                 FROM tbl_customers c
                 WHERE c.cust_id IN (
-                    SELECT TOP 5 o.cust_id 
+                    SELECT o.cust_id 
                     FROM tbl_orders o 
                     GROUP BY o.cust_id 
                     ORDER BY SUM(o.total_price) DESC
+                    LIMIT 5
                 )";
             
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var command = new SqlCommand(sql, connection);
+                var command = new NpgsqlCommand(sql, connection);
                 connection.Open();
                 using (var reader = command.ExecuteReader())
                 {
