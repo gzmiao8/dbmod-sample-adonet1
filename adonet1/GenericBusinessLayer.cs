@@ -1,4 +1,4 @@
-﻿using adonet1.models;
+using adonet1.models;
 using adonet1;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -33,9 +33,9 @@ namespace adonet1
         public List<Customer> GetCustomersByPartialLastNameWithStoredProc(string partialLastName, int maxRows)
         {
             var genericParameters = new GenericSQLParams();
-            genericParameters.Add("@LastNameSearch", partialLastName);
-            genericParameters.Add("@MaxRows", maxRows);
-            var dataSet = _genericDataAccess.ExecuteSelectSP("proc_SearchCustomersByLastName", genericParameters);
+            genericParameters.Add("@lastnamesearch", partialLastName);
+            genericParameters.Add("@maxrows", maxRows);
+            var dataSet = _genericDataAccess.ExecuteSelectSP("proc_searchcustomersbylastname", genericParameters);
 
             return ReadCustomersDS(dataSet);
         }
@@ -52,7 +52,7 @@ namespace adonet1
             var rowsAffected = _genericDataAccess.ExecuteNonQuerySQL(sql, genericParameters);
             if (rowsAffected == 1)
             {
-                string sql2 = "SELECT p.product_id from tbl_products p WHERE p.code = @Code";
+                string sql2 = "SELECT p.product_id FROM tbl_products AS p WHERE p.code = @Code";
                 var genericParameters2 = new GenericSQLParams();
                 genericParameters2.Add("@Code", product.Code);
                 var ds = _genericDataAccess.ExecuteSelectSQL(sql2, genericParameters2);

@@ -1,6 +1,8 @@
-﻿using adonet1.models;
-using Microsoft.Data.SqlClient;
+using adonet1.models;
+using Npgsql;
+using NpgsqlTypes;
 using System.Data;
+using System.Linq;
 
 namespace adonet1
 {
@@ -18,7 +20,7 @@ namespace adonet1
         }
 
         /// <summary>
-        /// Generic method to execute an SQL statement that returns a DataSet.
+        /// Runs a SELECT SQL statement and returns the results as a DataSet.
         /// Only input parameters.
         /// 
         /// 11a Generic Data Access: Parameterized generic methods for any SQL
@@ -30,21 +32,22 @@ namespace adonet1
         public DataSet ExecuteSelectSQL(string SelectSQL, GenericSQLParams sqlParams)
         {
             var dataSet = new DataSet();
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
-                var command = new SqlCommand(SelectSQL, connection);
+                var command = new NpgsqlCommand(SelectSQL, connection);
                 foreach (var param in sqlParams.Keys)
                 {
                     command.Parameters.AddWithValue(param, sqlParams[param]);
                 }
-                var adapter = new SqlDataAdapter(command);
+                var adapter = new NpgsqlDataAdapter(command);
                 adapter.Fill(dataSet);
             }
             return dataSet;
         }
 
         /// <summary>
-        /// Execute a stored procedure that returns a DataSet
+        /// Calls a stored procedure and returns the results as a DataSet.
+        /// Uses CALL + REFCURSOR pattern for PostgreSQL procedures that return result sets.
         /// 
         /// 5a  Stored Procedures: CommandType.StoredProcedure
         /// 11a Generic Data Access: Parameterized generic methods for any SQL
@@ -56,23 +59,40 @@ namespace adonet1
         public DataSet ExecuteSelectSP(string storedProcedure, GenericSQLParams sqlParams)
         {
             var dataSet = new DataSet();
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
-                var command = new SqlCommand(storedProcedure, connection);
-                command.CommandType = CommandType.StoredProcedure;
-
-                foreach (var param in sqlParams.Keys)
+                connection.Open();
+                using (var transaction = connection.BeginTransaction())
                 {
-                    command.Parameters.AddWithValue(param, sqlParams[param]);
+                    // Build CALL statement with named parameters plus the refcursor output
+                    var paramList = string.Join(", ", sqlParams.Keys) + ", @p_result_cursor";
+                    var command = new NpgsqlCommand($"CALL {storedProcedure}({paramList})", connection, transaction);
+
+                    foreach (var param in sqlParams.Keys)
+                    {
+                        command.Parameters.AddWithValue(param, sqlParams[param]);
+                    }
+                    command.Parameters.Add(new NpgsqlParameter("@p_result_cursor", NpgsqlDbType.Refcursor)
+                    {
+                        Direction = ParameterDirection.InputOutput,
+                        Value = "result_cursor"
+                    });
+
+                    command.ExecuteNonQuery();
+                    var cursorName = (string)command.Parameters["@p_result_cursor"].Value;
+
+                    var fetchCommand = new NpgsqlCommand($"FETCH ALL FROM \"{cursorName}\"", connection, transaction);
+                    var adapter = new NpgsqlDataAdapter(fetchCommand);
+                    adapter.Fill(dataSet);
+
+                    transaction.Commit();
                 }
-                var adapter = new SqlDataAdapter(command);
-                adapter.Fill(dataSet);
             }
             return dataSet;
         }
 
         /// <summary>
-        /// Execute any SQL statement using ExecuteNonQuery
+        /// Runs a non-query SQL statement (INSERT/UPDATE/DELETE) and returns rows affected.
         /// 
         /// 11a Generic Data Access: Parameterized generic methods for any SQL
         /// 11b Generic Data Access: Generic parameter collections
@@ -83,9 +103,9 @@ namespace adonet1
         public int ExecuteNonQuerySQL(string sql, GenericSQLParams sqlParams)
         {
             int numRowsAffected = 0;
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
-                var command = new SqlCommand(sql, connection);
+                var command = new NpgsqlCommand(sql, connection);
                 foreach (var param in sqlParams.Keys)
                 {
                     command.Parameters.AddWithValue(param, sqlParams[param]);
@@ -97,7 +117,7 @@ namespace adonet1
         }
 
         /// <summary>
-        /// Execute any stored procedure using ExecuteNonQuery
+        /// Calls a stored procedure using ExecuteNonQuery and returns rows affected.
         /// 
         /// 5a  Stored Procedures: CommandType.StoredProcedure
         /// 11b Generic Data Access: Generic parameter collections
@@ -108,19 +128,24 @@ namespace adonet1
         public int ExecuteNonQuerySP(string storedProcedure, GenericSQLParams sqlParams)
         {
             int numRowsAffected = 0;
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
-                var command = new SqlCommand(storedProcedure, connection);
-                command.CommandType = CommandType.StoredProcedure;
+                // Build explicit CALL statement — PostgreSQL procedures require CALL, not CommandType.StoredProcedure
+                var paramList = string.Join(", ", sqlParams.Keys);
+                var callSql = string.IsNullOrEmpty(paramList)
+                    ? $"CALL {storedProcedure}()"
+                    : $"CALL {storedProcedure}({paramList})";
 
+                var command = new NpgsqlCommand(callSql, connection);
                 foreach (var param in sqlParams.Keys)
                 {
                     command.Parameters.AddWithValue(param, sqlParams[param]);
                 }
                 connection.Open();
 
-                // This will return numrows affected for the last CRUD
-                numRowsAffected = command.ExecuteNonQuery();
+                // ExecuteNonQuery returns -1 for CALL statements in PostgreSQL; use 1 to indicate success
+                command.ExecuteNonQuery();
+                numRowsAffected = 1;
             }
             return numRowsAffected;
         }

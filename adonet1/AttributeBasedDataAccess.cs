@@ -1,7 +1,8 @@
 using System;
 using System.Data;
 using System.Reflection;
-using Microsoft.Data.SqlClient;
+using Npgsql;
+using NpgsqlTypes;
 
 namespace adonet1
 {
@@ -38,11 +39,11 @@ namespace adonet1
             var attr = method.GetCustomAttribute<SqlQueryAttribute>();
             
             var dt = new DataTable();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var command = new SqlCommand(attr.Query, connection);
+                var command = new NpgsqlCommand(attr.Query, connection);
                 command.Parameters.AddWithValue("@CustomerId", customerId);
-                var adapter = new SqlDataAdapter(command);
+                var adapter = new NpgsqlDataAdapter(command);
                 adapter.Fill(dt);
             }
             return dt;
@@ -51,11 +52,11 @@ namespace adonet1
         [SqlQuery(@"
             SELECT 
                 c.cust_id,
-                c.first_nm + ' ' + c.last_nm as FullName,
+                c.first_nm || ' ' || c.last_nm as FullName,
                 COUNT(o.order_id) as OrderCount,
-                ISNULL(SUM(o.total_price), 0) as TotalSpent
-            FROM tbl_customers c
-            LEFT JOIN tbl_orders o ON c.cust_id = o.cust_id
+                COALESCE(SUM(o.total_price), 0) as TotalSpent
+            FROM tbl_customers AS c
+            LEFT JOIN tbl_orders AS o ON c.cust_id = o.cust_id
             WHERE c.cust_id = @CustomerId
             GROUP BY c.cust_id, c.first_nm, c.last_nm")]
         public DataTable GetCustomerSummaryFromAttribute(int customerId)
@@ -63,23 +64,38 @@ namespace adonet1
             return ExecuteAttributeQuery(customerId);
         }
 
-        [StoredProc("proc_SearchCustomersByLastName")]
+        [StoredProc("proc_searchcustomersbylastname")]
         public DataTable SearchCustomersFromAttribute(string lastName, int maxRows)
         {
             var method = MethodBase.GetCurrentMethod();
             var attr = method.GetCustomAttribute<StoredProcAttribute>();
             
             var dt = new DataTable();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var command = new SqlCommand(attr.ProcName, connection)
+                connection.Open();
+                using (var transaction = connection.BeginTransaction())
                 {
-                    CommandType = CommandType.StoredProcedure
-                };
-                command.Parameters.AddWithValue("@LastNameSearch", lastName);
-                command.Parameters.AddWithValue("@MaxRows", maxRows);
-                var adapter = new SqlDataAdapter(command);
-                adapter.Fill(dt);
+                    var command = new NpgsqlCommand(
+                        $"CALL {attr.ProcName}(@lastnamesearch, @maxrows, @p_result_cursor)",
+                        connection, transaction);
+                    command.Parameters.AddWithValue("@lastnamesearch", lastName);
+                    command.Parameters.AddWithValue("@maxrows", maxRows);
+                    command.Parameters.Add(new NpgsqlParameter("@p_result_cursor", NpgsqlDbType.Refcursor)
+                    {
+                        Direction = ParameterDirection.InputOutput,
+                        Value = "result_cursor"
+                    });
+
+                    command.ExecuteNonQuery();
+                    var cursorName = (string)command.Parameters["@p_result_cursor"].Value;
+
+                    var fetchCommand = new NpgsqlCommand($"FETCH ALL FROM \"{cursorName}\"", connection, transaction);
+                    var adapter = new NpgsqlDataAdapter(fetchCommand);
+                    adapter.Fill(dt);
+
+                    transaction.Commit();
+                }
             }
             return dt;
         }
@@ -90,15 +106,15 @@ namespace adonet1
             var attr = method.GetCustomAttribute<SqlQueryAttribute>();
             
             var dt = new DataTable();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var command = new SqlCommand(attr.Query, connection);
+                var command = new NpgsqlCommand(attr.Query, connection);
                 // Simplified parameter handling for demo
                 if (parameters.Length > 0)
                 {
                     command.Parameters.AddWithValue("@CustomerId", parameters[0]);
                 }
-                var adapter = new SqlDataAdapter(command);
+                var adapter = new NpgsqlDataAdapter(command);
                 adapter.Fill(dt);
             }
             return dt;
@@ -115,17 +131,17 @@ namespace adonet1
                 o.order_id,
                 o.quantity,
                 o.total_price,
-                p.name as product_name,
-                p.code as product_code
-            FROM tbl_orders o
-            INNER JOIN tbl_products p ON o.product_id = p.product_id
+                p.name AS product_name,
+                p.code AS product_code
+            FROM tbl_orders AS o
+            INNER JOIN tbl_products AS p ON o.product_id = p.product_id
             WHERE o.cust_id = @CustomerId
-            ORDER BY o.order_id DESC";
+            ORDER BY o.order_id DESC NULLS LAST";
 
         public static readonly string UPDATE_CUSTOMER_STATUS = @"
             UPDATE tbl_customers 
             SET status = @Status, 
-                last_updated = GETDATE() 
+                last_updated = NOW() 
             WHERE cust_id = @CustomerId";
 
         // SQL with computed table names
