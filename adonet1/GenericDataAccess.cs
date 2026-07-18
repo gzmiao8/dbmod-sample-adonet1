@@ -1,5 +1,5 @@
-﻿using adonet1.models;
-using Microsoft.Data.SqlClient;
+using adonet1.models;
+using Npgsql;
 using System.Data;
 
 namespace adonet1
@@ -30,14 +30,14 @@ namespace adonet1
         public DataSet ExecuteSelectSQL(string SelectSQL, GenericSQLParams sqlParams)
         {
             var dataSet = new DataSet();
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
-                var command = new SqlCommand(SelectSQL, connection);
+                var command = new NpgsqlCommand(SelectSQL, connection);
                 foreach (var param in sqlParams.Keys)
                 {
                     command.Parameters.AddWithValue(param, sqlParams[param]);
                 }
-                var adapter = new SqlDataAdapter(command);
+                var adapter = new NpgsqlDataAdapter(command);
                 adapter.Fill(dataSet);
             }
             return dataSet;
@@ -56,16 +56,16 @@ namespace adonet1
         public DataSet ExecuteSelectSP(string storedProcedure, GenericSQLParams sqlParams)
         {
             var dataSet = new DataSet();
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
-                var command = new SqlCommand(storedProcedure, connection);
+                var command = new NpgsqlCommand(storedProcedure, connection);
                 command.CommandType = CommandType.StoredProcedure;
 
                 foreach (var param in sqlParams.Keys)
                 {
                     command.Parameters.AddWithValue(param, sqlParams[param]);
                 }
-                var adapter = new SqlDataAdapter(command);
+                var adapter = new NpgsqlDataAdapter(command);
                 adapter.Fill(dataSet);
             }
             return dataSet;
@@ -83,9 +83,9 @@ namespace adonet1
         public int ExecuteNonQuerySQL(string sql, GenericSQLParams sqlParams)
         {
             int numRowsAffected = 0;
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
-                var command = new SqlCommand(sql, connection);
+                var command = new NpgsqlCommand(sql, connection);
                 foreach (var param in sqlParams.Keys)
                 {
                     command.Parameters.AddWithValue(param, sqlParams[param]);
@@ -108,9 +108,9 @@ namespace adonet1
         public int ExecuteNonQuerySP(string storedProcedure, GenericSQLParams sqlParams)
         {
             int numRowsAffected = 0;
-            using (var connection = new SqlConnection(_connectionString))
+            using (var connection = new NpgsqlConnection(_connectionString))
             {
-                var command = new SqlCommand(storedProcedure, connection);
+                var command = new NpgsqlCommand(storedProcedure, connection);
                 command.CommandType = CommandType.StoredProcedure;
 
                 foreach (var param in sqlParams.Keys)

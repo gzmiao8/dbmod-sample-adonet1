@@ -1,4 +1,4 @@
-﻿using adonet1.models;
+using adonet1.models;
 using adonet1;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -33,9 +33,9 @@ namespace adonet1
         public List<Customer> GetCustomersByPartialLastNameWithStoredProc(string partialLastName, int maxRows)
         {
             var genericParameters = new GenericSQLParams();
-            genericParameters.Add("@LastNameSearch", partialLastName);
-            genericParameters.Add("@MaxRows", maxRows);
-            var dataSet = _genericDataAccess.ExecuteSelectSP("proc_SearchCustomersByLastName", genericParameters);
+            genericParameters.Add("@lastnamesearch", partialLastName);
+            genericParameters.Add("@maxrows", maxRows);
+            var dataSet = _genericDataAccess.ExecuteSelectSP("proc_searchcustomersbylastname", genericParameters);
 
             return ReadCustomersDS(dataSet);
         }
