@@ -9,7 +9,7 @@ namespace adonet1.QueryUtils
     public class FragmentedQueryBuilder
     {
         // More table references in different format
-        private const string SCHEMA_PREFIX = "[dbo].";
+        private const string SCHEMA_PREFIX = "";
         
         public string BuildCustomerReportQuery(bool includeOrders, bool includeProducts)
         {
