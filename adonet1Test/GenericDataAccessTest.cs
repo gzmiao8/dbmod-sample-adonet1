@@ -6,7 +6,7 @@ namespace adonet1Test
     public class GenericDataAccessTest
     {
         [Fact]
-        public void Test_ExecuteSelectSQL()
+        public void Test_RunSelectSQL()
         {
             string prefix = "UniqueLastNameABC123";
             var dataAccess = new CustomerDataAccess();
@@ -40,7 +40,7 @@ namespace adonet1Test
 
         }
         [Fact]
-        public void Test_ExecuteSelectSP()
+        public void Test_RunSelectSP()
         {
             string prefix = "UniqueLastNameDEF456";
             var dataAccess = new CustomerDataAccess();
