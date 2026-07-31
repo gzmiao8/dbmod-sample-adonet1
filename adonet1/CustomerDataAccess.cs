@@ -1,6 +1,6 @@
 using System;
 using System.Data;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 using adonet1.models;
 using adonet1.QueryUtils;
 using System.Collections.Generic;
@@ -10,7 +10,7 @@ namespace adonet1
 {
     /// <summary>
     /// Customer Data Access class
-    /// 1.a - Connection Management: SqlConnection with connection strings from configuration
+    /// 1.a - Connection Management: NpgsqlConnection with connection strings from configuration
     /// </summary>
     public class CustomerDataAccess
     {
@@ -20,7 +20,7 @@ namespace adonet1
         /// This is a common access pattern to insert a row into the DB.
         /// 
         /// 1b Connection Management: Using statements for proper disposal
-        /// 2a Command Execution: SqlCommand with parameterized queries
+        /// 2a Command Execution: NpgsqlCommand with parameterized queries
         /// 2b Command Execution: ExecuteScalar() for single values
         /// 4a Parameter Handling: AddWithValue() for input parameters
         /// 6a Command Execution: String concatenation with + operator
@@ -29,12 +29,12 @@ namespace adonet1
         /// <returns></returns>
         public Customer InsertCustomerRecord(Customer cust)
         {
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var command = new SqlCommand(
-                    "INSERT INTO [dbo].[tbl_customers] (first_nm, last_nm, phone)" +
-                    " OUTPUT INSERTED.cust_id" +
-                    " VALUES (@FirstName, @LastName, @Phone)",
+                var command = new NpgsqlCommand(
+                    "INSERT INTO tbl_customers (first_nm, last_nm, phone)" +
+                    " VALUES (@FirstName, @LastName, @Phone)" +
+                    " RETURNING cust_id",
                     connection);
                 command.Parameters.AddWithValue("@FirstName", cust.FirstName);
                 command.Parameters.AddWithValue("@LastName", cust.LastName);
@@ -50,7 +50,7 @@ namespace adonet1
         /// Update customer record using parameterized SQL. 
         /// 
         /// 1b Connection Management: Using statements for proper disposal
-        /// 2a Command Execution: SqlCommand with parameterized queries
+        /// 2a Command Execution: NpgsqlCommand with parameterized queries
         /// 2c Command Execution: ExecuteNonQuery() for INSERT/UPDATE/DELETE
         /// 4a Parameter Handling: AddWithValue() for input parameters
         /// 6a Command Execution: String concatenation with + operator
@@ -60,10 +60,10 @@ namespace adonet1
         public int UpdateCustomerRecord(Customer cust)
         {
             int numRowsAffected = 0;
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var command = new SqlCommand(
-                    "UPDATE [dbo].[tbl_customers] " +
+                var command = new NpgsqlCommand(
+                    "UPDATE tbl_customers " +
                     "SET first_nm = @FirstName, " +
                     "    last_nm = @LastName, " +
                     "    phone = @Phone " +
@@ -84,8 +84,8 @@ namespace adonet1
         /// Gets a customer record based on standard parameterized SQL
         /// 
         /// 1b Connection Management: Using statements for proper disposal
-        /// 2a Command Execution: SqlCommand with parameterized queries
-        /// 3a - Data Retrieval: SqlDataAdapter with DataTable/DataSet
+        /// 2a Command Execution: NpgsqlCommand with parameterized queries
+        /// 3a - Data Retrieval: NpgsqlDataAdapter with DataTable/DataSet
         /// 3c - Data Retrieval: Manual column mapping from DataTable rows
         /// 4a Parameter Handling: AddWithValue() for input parameters
         /// </summary>
@@ -94,13 +94,13 @@ namespace adonet1
         public Customer GetCustomerById(int CustomerId)
         {
             Customer customer = null;
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var command = new SqlCommand(
-                    "SELECT cust_id, first_nm, last_nm, phone FROM [dbo].[tbl_customers] WHERE cust_id = @CustomerID",
+                var command = new NpgsqlCommand(
+                    "SELECT cust_id, first_nm, last_nm, phone FROM tbl_customers WHERE cust_id = @CustomerID",
                     connection);
                 command.Parameters.AddWithValue("@CustomerId", CustomerId);
-                var adapter = new SqlDataAdapter(command);
+                var adapter = new NpgsqlDataAdapter(command);
                 var dataTable = new DataTable();
                 adapter.Fill(dataTable);
                 if (dataTable.Rows.Count > 0)
@@ -123,8 +123,8 @@ namespace adonet1
         /// It also uses a WHERE clause constructed in a helper method.
         /// 
         /// 1b Connection Management: Using statements for proper disposal
-        /// 2a Command Execution: SqlCommand with parameterized queries
-        /// 3a Data Retrieval: SqlDataAdapter with DataTable/DataSet
+        /// 2a Command Execution: NpgsqlCommand with parameterized queries
+        /// 3a Data Retrieval: NpgsqlDataAdapter with DataTable/DataSet
         /// 3c Data Retrieval: Manual column mapping from DataTable rows
         /// 6e Dynamic SQL Construction: C# interpolation of SQL strings
         /// 7b Fragmented SQL References: SQL parts scattered across multiple classes
@@ -148,10 +148,10 @@ namespace adonet1
                 PhoneSearch = PhoneSearch
             };
 
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
                 // filter.WhereClause has hard-coded columns fromt he database.
-                var adapter = new SqlDataAdapter($"SELECT * FROM [dbo].[tbl_customers] {filter.WhereClause}", connection);
+                var adapter = new NpgsqlDataAdapter($"SELECT * FROM tbl_customers {filter.WhereClause}", connection);
                 var dataTable = new DataTable();
                 adapter.Fill(dataTable);
                 for (int r = 0; r < dataTable.Rows.Count; r++)
@@ -170,33 +170,26 @@ namespace adonet1
         }
 
         /// <summary>
-        /// This access pattern uses input and output parameters in a stored procedure, both of which
-        /// may get changed by DMS.
+        /// Deletes a customer record by ID using plain SQL.
         ///
         /// 1b Connection Management: Using statements for proper disposal
-        /// 2a Command Execution: SqlCommand with parameterized queries
+        /// 2a Command Execution: NpgsqlCommand with parameterized queries
+        /// 2c Command Execution: ExecuteNonQuery() for INSERT/UPDATE/DELETE
         /// 4a Parameter Handling: AddWithValue() for input parameters
-        /// 4b Parameter Handling: Output parameters with ParameterDirection.Output
         /// </summary>
         /// <param name="CustomerId"></param>
         /// <returns></returns>
         public int DeleteCustomerById(int CustomerId)
         {
             int rowsDeleted = 0;
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var command = new SqlCommand("proc_DeleteCustomerById",
-                    connection)
-                { CommandType = CommandType.StoredProcedure };
-
-                // These map to parameters in the stored procedure, which are
-                // subject to change according to migration rules.
+                var command = new NpgsqlCommand(
+                    "DELETE FROM tbl_customers WHERE cust_id = @Cust_Id",
+                    connection);
                 command.Parameters.AddWithValue("@Cust_Id", CustomerId);
-                command.Parameters.Add("@Deleted_Count", SqlDbType.Int).Direction = ParameterDirection.Output;
-
                 connection.Open();
-                command.ExecuteNonQuery();
-                rowsDeleted = (int)command.Parameters["@Deleted_Count"].Value;
+                rowsDeleted = command.ExecuteNonQuery();
             }
             return rowsDeleted;
         }
