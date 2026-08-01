@@ -1,6 +1,7 @@
 using System;
 using System.Data;
-using Microsoft.Data.SqlClient;
+using Npgsql;
+using NpgsqlTypes;
 using adonet1.QueryUtils; // Cross-project reference
 
 namespace adonet1.Reporting
@@ -27,9 +28,9 @@ namespace adonet1.Reporting
                 FROM {SQLFragments.CUSTOMERS_TABLE}";
 
             var dt = new DataTable();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var adapter = new SqlDataAdapter(sql, connection);
+                var adapter = new NpgsqlDataAdapter(sql, connection);
                 adapter.Fill(dt);
             }
             return dt;
@@ -40,7 +41,7 @@ namespace adonet1.Reporting
         {
             var sql = $@"
                 SELECT 
-                    c.{SQLFragments.FIRST_NAME_COL} + ' ' + c.{SQLFragments.LAST_NAME_COL} as CustomerName,
+                    c.{SQLFragments.FIRST_NAME_COL} || ' ' || c.{SQLFragments.LAST_NAME_COL} as CustomerName,
                     p.name as ProductName,
                     o.quantity,
                     o.total_price,
@@ -52,9 +53,9 @@ namespace adonet1.Reporting
                 ORDER BY o.total_price DESC";
 
             var dt = new DataTable();
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var adapter = new SqlDataAdapter(sql, connection);
+                var adapter = new NpgsqlDataAdapter(sql, connection);
                 adapter.Fill(dt);
             }
             return dt;
@@ -63,14 +64,14 @@ namespace adonet1.Reporting
         // Uses stored procedure name that might be in different schema
         public int ArchiveOldOrders(DateTime cutoffDate)
         {
-            using (var connection = new SqlConnection(connectionString))
+            using (var connection = new NpgsqlConnection(connectionString))
             {
-                var command = new SqlCommand("reporting.proc_ArchiveOrders", connection)
+                var command = new NpgsqlCommand("reporting.proc_ArchiveOrders", connection)
                 {
                     CommandType = CommandType.StoredProcedure
                 };
                 command.Parameters.AddWithValue("@CutoffDate", cutoffDate);
-                command.Parameters.Add("@ArchivedCount", SqlDbType.Int).Direction = ParameterDirection.Output;
+                command.Parameters.Add("@ArchivedCount", NpgsqlTypes.NpgsqlDbType.Integer).Direction = ParameterDirection.Output;
 
                 connection.Open();
                 command.ExecuteNonQuery();
